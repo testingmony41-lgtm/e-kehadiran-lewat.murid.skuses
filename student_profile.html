@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Profil Murid: {{ murid.nama_penuh }} - Sistem Kehadiran Lewat{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('dashboard_overview') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('dashboard_murid') }}">Cari Murid</a></li>
+<li class="breadcrumb-item active">{{ murid.nama_penuh }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card fade-in-up">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-user me-2"></i>Maklumat Murid
+                </div>
+                <div class="card-body">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">Nama Penuh</label>
+                                <p class="fw-bold mb-0">{{ murid.nama_penuh }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">No. IC</label>
+                                <p class="fw-bold mb-0">{{ murid.ic }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">Jantina</label>
+                                <p class="fw-bold mb-0">
+                                    {% if murid.jantina == 'Lelaki' %}
+                                        <span class="badge bg-primary">{{ murid.jantina }}</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">{{ murid.jantina }}</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">No. Ibu Bapa</label>
+                                <p class="fw-bold mb-0">{{ murid.no_ibu_bapa or '---' }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">Tingkatan</label>
+                                <p class="fw-bold mb-0">{{ murid.kelas.tingkatan.nama }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">Kelas</label>
+                                <p class="fw-bold mb-0">{{ murid.kelas.nama_kelas }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <label class="text-muted small">Nama Guru Kelas</label>
+                                <p class="fw-bold mb-0">{{ murid.kelas.nama_guru_kelas or '---' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card fade-in-up" style="animation-delay: 0.1s;">
+                <div class="card-header bg-info text-white">
+                    <i class="fas fa-chart-bar me-2"></i>Statistik Kehadiran 2025
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h3 class="text-danger fw-bold">{{ total_lewat }}</h3>
+                        <p class="text-muted mb-0">Jumlah Kali Lewat</p>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <small class="text-muted">Minit Lewat Purata</small>
+                        <p class="fw-bold">{{ avg_minit }}{% if avg_minit > 0 %} minit{% endif %}</p>
+                    </div>
+                    <div>
+                        <small class="text-muted">Jumlah Minit Lewat</small>
+                        <p class="fw-bold">{{ total_minit }} minit</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card fade-in-up" style="animation-delay: 0.2s;">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <span><i class="fas fa-history me-2"></i>Rekod Kehadiran Lewat - Tahun 2025</span>
+                {% if total_lewat > 0 %}
+                <a href="{{ url_for('download_student_report', murid_id=murid.id) }}" class="btn btn-sm btn-success">
+                    <i class="fas fa-download me-1"></i>Muat Turun Laporan
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            {% if total_lewat == 0 %}
+            <div class="alert alert-success" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                <strong>Tahniah {{ murid.nama_penuh }}!</strong> Tiada rekod kehadiran lewat bagi tahun 2025.
+            </div>
+            {% else %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Tarikh</th>
+                            <th>Hari</th>
+                            <th>Masa Sampai</th>
+                            <th>Minit Lewat</th>
+                            <th>Alasan</th>
+                            <th>Kategori</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in kehadiran_lewat %}
+                        <tr>
+                            <td><strong>{{ record.tarikh.strftime('%d/%m/%Y') }}</strong></td>
+                            <td>{{ day_names[record.tarikh.weekday()] }}</td>
+                            <td>{{ record.masa_sampai.strftime('%H:%M') }}</td>
+                            <td><span class="badge bg-danger">{{ record.minit_lewat }} min</span></td>
+                            <td>
+                                {% if record.alasan %}
+                                    <small>{{ record.alasan }}</small>
+                                {% else %}
+                                    <small class="text-muted">---</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.category %}
+                                    {% if record.category.nama == 'Iklim/Cuaca' %}
+                                        <span class="badge bg-warning">{{ record.category.nama }}</span>
+                                    {% elif record.category.nama == 'Masalah Keluarga' %}
+                                        <span class="badge bg-danger">{{ record.category.nama }}</span>
+                                    {% elif record.category.nama == 'Masalah Transport' %}
+                                        <span class="badge bg-info">{{ record.category.nama }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ record.category.nama }}</span>
+                                    {% endif %}
+                                {% else %}
+                                    <small class="text-muted">---</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-4">
+                <h6 class="fw-bold mb-3">
+                    <i class="fas fa-chart-pie me-2"></i>Ringkasan Sebab Kelewatan
+                </h6>
+                <div class="row g-3">
+                    {% for category_name, category_count in category_summary.items() %}
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border">
+                            <small class="text-muted">{{ category_name }}</small>
+                            <h5 class="mb-0">{{ category_count }} kali</h5>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="alert alert-info mt-4" role="alert">
+                <i class="fas fa-info-circle me-2"></i>
+                <small>
+                    <strong>Nota:</strong> Maklumat di atas menunjukkan rekod kehadiran lewat yang telah dicatat oleh guru bertugas mingguan sepanjang tahun 2025.
+                </small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.info-item {
+    padding: 0.5rem 0;
+}
+
+.info-item label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.info-item p {
+    margin-top: 0.25rem;
+}
+</style>
+{% endblock %}

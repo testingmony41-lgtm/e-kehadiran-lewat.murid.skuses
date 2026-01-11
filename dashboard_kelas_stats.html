@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}{{ kelas.nama_kelas }} - Murid Lewat Minggu Ini{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('dashboard_overview') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('dashboard_students') }}">Laporan Murid Lewat</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('view_tingkatan_stats', tingkatan_id=kelas.tingkatan_id) }}">{{ kelas.tingkatan.nama }}</a></li>
+<li class="breadcrumb-item active">{{ kelas.nama_kelas }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <a href="{{ url_for('view_tingkatan_stats', tingkatan_id=kelas.tingkatan_id) }}" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="fas fa-arrow-left me-1"></i>Kembali
+            </a>
+            <h2 class="d-inline-block mb-0">
+                <i class="fas fa-door-open me-2"></i>{{ kelas.nama_kelas }}
+            </h2>
+            {% if kelas.nama_guru_kelas %}
+            <small class="text-muted d-block ms-5 ps-4">
+                <i class="fas fa-chalkboard-teacher me-1"></i>{{ kelas.nama_guru_kelas }}
+            </small>
+            {% endif %}
+        </div>
+        <small class="text-muted">
+            <i class="fas fa-calendar me-1"></i>
+            Minggu: {{ week_start.strftime('%d/%m/%Y') }} - {{ week_end.strftime('%d/%m/%Y') }}
+        </small>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-danger text-white">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Jumlah Lewat</h6>
+                            <h3 class="mb-0">{{ total_lewat }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up" style="animation-delay: 0.1s;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-info text-white">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Murid Lewat</h6>
+                            <h3 class="mb-0">{{ murid_lewat|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up" style="animation-delay: 0.2s;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-warning text-dark">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Total Minit</h6>
+                            <h3 class="mb-0">{{ total_minit }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up" style="animation-delay: 0.3s;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-primary text-white">
+                            <i class="fas fa-percent"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Purata Minit</h6>
+                            <h3 class="mb-0">{{ avg_minit }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if murid_lewat %}
+    <div class="card fade-in-up" style="animation-delay: 0.4s;">
+        <div class="card-header">
+            <i class="fas fa-list me-2"></i>Senarai Murid Lewat
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Nama Murid</th>
+                            <th>No. IC</th>
+                            <th>Tarikh</th>
+                            <th>Masa Sampai</th>
+                            <th>Minit Lewat</th>
+                            <th>Alasan</th>
+                            <th>Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in kehadiran_lewat %}
+                        <tr>
+                            <td><strong>{{ record.murid.nama_penuh }}</strong></td>
+                            <td>{{ record.murid.ic }}</td>
+                            <td>{{ record.tarikh.strftime('%d/%m/%Y') }}</td>
+                            <td>{{ record.masa_sampai.strftime('%H:%M') }}</td>
+                            <td><span class="badge bg-danger">{{ record.minit_lewat }} min</span></td>
+                            <td>
+                                {% if record.alasan %}
+                                    <small>{{ record.alasan }}</small>
+                                {% else %}
+                                    <small class="text-muted">---</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('student_profile', murid_id=record.murid.id) }}" class="btn btn-sm btn-outline-primary" title="Lihat Profil">
+                                    <i class="fas fa-user-circle"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+            <h4 class="text-success">Tahniah!</h4>
+            <p class="text-muted mb-0">Tiada murid yang lewat dalam minggu ini untuk kelas {{ kelas.nama_kelas }}.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+</style>
+{% endblock %}

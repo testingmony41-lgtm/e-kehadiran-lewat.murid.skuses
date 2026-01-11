@@ -1,0 +1,114 @@
+@app.route('/generate-surat/<int:murid_id>')
+@login_required
+def generate_surat(murid_id):
+    murid = Murid.query.get_or_404(murid_id)
+    month = request.args.get('month', date.today().month, type=int)
+    year = request.args.get('year', date.today().year, type=int)
+    preview = request.args.get('preview', False)
+
+    kehadiran = KehadiranLewat.query.filter(
+        KehadiranLewat.murid_id == murid_id,
+        extract('month', KehadiranLewat.tarikh) == month,
+        extract('year', KehadiranLewat.tarikh) == year
+    ).order_by(KehadiranLewat.tarikh).all()
+
+    doc = Document()
+
+    style = doc.styles['Normal']
+    style.font.name = 'Times New Roman'
+    style.font.size = Pt(12)
+
+    header = doc.add_paragraph()
+    header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    header.add_run(f"Tarikh: {date.today().strftime('%d/%m/%Y')}")
+
+    doc.add_paragraph()
+
+    title = doc.add_paragraph()
+    title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    title_run = title.add_run("Perkara: Surat Amaran – Kehadiran Lewat Melebihi 3 Kali")
+    title_run.bold = True
+
+    doc.add_paragraph()
+
+    doc.add_paragraph("Kepada:")
+    doc.add_paragraph(f"Nama Penuh Murid: {murid.nama_penuh}")
+    doc.add_paragraph(f"Kelas: {murid.kelas.nama_kelas}")
+
+    doc.add_paragraph()
+
+    doc.add_paragraph("Assalamualaikum dan Salam sejahtera")
+
+    doc.add_paragraph()
+
+    bulan_names = ['', 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 
+                   'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember']
+    bulan_name = bulan_names[month]
+
+    content = doc.add_paragraph()
+    content.add_run(
+        f"Dengan segala hormatnya, saya selaku guru bertugas mingguan ingin memaklumkan bahawa "
+        f"murid yang dinyatakan di atas telah hadir lewat ke sekolah melebihi tiga (3) kali "
+        f"bagi bulan {bulan_name} {year}. Butiran kelewatan adalah seperti berikut:"
+    )
+
+    doc.add_paragraph()
+
+    hari_names = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad']
+
+    for k in kehadiran:
+        hari = hari_names[k.tarikh.weekday()]
+        tarikh = k.tarikh.strftime('%d/%m/%Y')
+        masa = k.masa_sampai.strftime('%H:%M')
+        doc.add_paragraph(f"• {hari}, {tarikh}, {masa}")
+
+    doc.add_paragraph()
+
+    doc.add_paragraph(
+        "Kelewatan berulang ini adalah dikesan melalui guru bertugas mingguan dan dicatat "
+        "sebagai tindakan disiplin yang perlu diberi perhatian. Murid diminta untuk mengambil "
+        "perhatian serius terhadap perkara ini dan memastikan menghadirkan diri tepat pada "
+        "waktunya pada masa hadapan bagi mengelakkan tindakan disiplin seterusnya."
+    )
+
+    doc.add_paragraph()
+
+    doc.add_paragraph("Sekian, terima kasih atas kerjasama pihak murid dan ibubapa/penjaga.")
+
+    doc.add_paragraph()
+    doc.add_paragraph()
+
+    signature = doc.add_paragraph()
+    signature.add_run("Yang benar,")
+    doc.add_paragraph()
+    doc.add_paragraph()
+
+    guru_name = current_user.nama_guru or current_user.username
+    guru_para = doc.add_paragraph()
+    guru_run = guru_para.add_run(f"({guru_name})")
+    guru_run.bold = True
+    doc.add_paragraph("Guru Bertugas Mingguan")
+
+    surat_record = SuratAmaran(
+        murid_id=murid_id,
+        bulan=month,
+        tahun=year,
+        printed_by=current_user.id
+    )
+    db.session.add(surat_record)
+    db.session.commit()
+
+    log_activity('print_surat', f'Print surat amaran untuk {murid.nama_penuh}')
+
+    file_stream = io.BytesIO()
+    doc.save(file_stream)
+    file_stream.seek(0)
+
+    filename = f"Surat_Amaran_{murid.nama_penuh.replace(' ', '_')}_{month}_{year}.docx"
+
+    return send_file(
+        file_stream,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )

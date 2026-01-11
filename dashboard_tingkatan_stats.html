@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tingkatan.nama }} - Statistik Kehadiran Lewat{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('dashboard_overview') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('dashboard_students') }}">Laporan Murid Lewat</a></li>
+<li class="breadcrumb-item active">{{ tingkatan.nama }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <a href="{{ url_for('dashboard_students') }}" class="btn btn-outline-secondary btn-sm me-2">
+                <i class="fas fa-arrow-left me-1"></i>Kembali
+            </a>
+            <h2 class="d-inline-block mb-0">
+                <i class="fas fa-layer-group me-2"></i>{{ tingkatan.nama }} - Statistik Kehadiran Lewat
+            </h2>
+        </div>
+        <small class="text-muted">
+            <i class="fas fa-calendar me-1"></i>
+            Minggu: {{ week_start.strftime('%d/%m/%Y') }} - {{ week_end.strftime('%d/%m/%Y') }}
+        </small>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-danger text-white">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Jumlah Lewat</h6>
+                            <h3 class="mb-0">{{ total_lewat }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up" style="animation-delay: 0.1s;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-info text-white">
+                            <i class="fas fa-door-open"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Jumlah Kelas</h6>
+                            <h3 class="mb-0">{{ kelas_list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up" style="animation-delay: 0.2s;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-primary text-white">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Murid Lewat</h6>
+                            <h3 class="mb-0">{{ murid_lewat|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card fade-in-up" style="animation-delay: 0.3s;">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-warning text-dark">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="text-muted mb-1">Purata Minit</h6>
+                            <h3 class="mb-0">{{ avg_minit }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% for kelas in kelas_list %}
+        <div class="col-md-4 col-lg-3">
+            <a href="{{ url_for('view_kelas_stats', kelas_id=kelas.id) }}" class="text-decoration-none">
+                <div class="card kelas-stat-card h-100 fade-in-up" style="animation-delay: {{ loop.index * 0.05 }}s;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h5 class="mb-1">{{ kelas.nama_kelas }}</h5>
+                                <small class="text-muted">
+                                    <i class="fas fa-chalkboard-teacher me-1"></i>
+                                    {{ kelas.nama_guru_kelas or 'Tiada guru' }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="border-top pt-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Murid Lewat</span>
+                                <strong class="text-danger">{{ kelas_stats[kelas.id]['lewat_count'] }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Total Minit</span>
+                                <strong>{{ kelas_stats[kelas.id]['total_minit'] }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-light py-2">
+                        <small class="text-muted">
+                            <i class="fas fa-users me-1"></i>
+                            {{ kelas.murid|selectattr('is_deleted', 'false')|list|length }} murid dalam kelas
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+
+.kelas-stat-card {
+    border: 1px solid var(--medium-gray);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.kelas-stat-card:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+    transform: translateY(-4px);
+}
+</style>
+{% endblock %}

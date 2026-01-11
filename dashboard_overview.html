@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Sistem Kehadiran Lewat{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Dashboard Statistik</li>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <i class="fas fa-chart-line me-2"></i>Dashboard Statistik
+        </h2>
+        <span class="badge bg-secondary fs-6">{{ current_month }}</span>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card h-100 fade-in-up">
+                <i class="fas fa-user-clock stat-icon"></i>
+                <div class="stat-number" data-target="{{ stats.total }}">{{ stats.total }}</div>
+                <div class="stat-label">Lewat Minggu Ini</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card h-100 fade-in-up" style="animation-delay: 0.1s;">
+                <i class="fas fa-male stat-icon" style="color: #1976d2;"></i>
+                <div class="stat-number" style="color: #1976d2;">{{ stats.lelaki }}</div>
+                <div class="stat-label">Lelaki</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card h-100 fade-in-up" style="animation-delay: 0.2s;">
+                <i class="fas fa-female stat-icon" style="color: #c2185b;"></i>
+                <div class="stat-number" style="color: #c2185b;">{{ stats.perempuan }}</div>
+                <div class="stat-label">Perempuan</div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card stat-card h-100 fade-in-up" style="animation-delay: 0.3s;">
+                <i class="fas fa-exclamation-triangle stat-icon" style="color: #f57c00;"></i>
+                <div class="stat-number" style="color: #f57c00;">{{ warnings_count }}</div>
+                <div class="stat-label">Amaran (3+ kali)</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-percentage me-2"></i>Peratus Perubahan Lewat Bulanan</span>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <h3 class="display-4 fw-bold {% if percent_change > 0 %}text-danger{% else %}text-success{% endif %}">
+                            {{ "%.1f"|format(percent_change) }}%
+                        </h3>
+                        <p class="text-muted">Berbanding bulan sebelumnya</p>
+                    </div>
+                    <canvas id="percentGaugeChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="fas fa-chart-pie me-2"></i>Sebab Lewat (Kategori)
+                </div>
+                <div class="card-body d-flex flex-column align-items-center justify-content-center" style="min-height: 300px;">
+                    {% if category_stats %}
+                    <canvas id="categoryChart"></canvas>
+                    {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-chart-pie fa-3x mb-3 opacity-25"></i>
+                        <p>Tiada data kategori untuk bulan ini</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-school me-2"></i>Analisis Kehadiran Lewat Mengikut Kelas</span>
+                    <form class="d-flex gap-2" method="GET">
+                        <select name="tingkatan_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">Semua Tingkatan</option>
+                            {% for ting in tingkatan_list %}
+                            <option value="{{ ting.id }}" {% if selected_tingkatan == ting.id %}selected{% endif %}>
+                                {{ ting.nama }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <canvas id="classBarChart" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-trophy me-2"></i>Top 5 Kelas Paling Ramai Lewat</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="50">#</th>
+                                    <th>Kelas</th>
+                                    <th class="text-end">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for kelas, count in top_kelas %}
+                                <tr>
+                                    <td>
+                                        {% if loop.index == 1 %}
+                                        <span class="badge bg-danger">1</span>
+                                        {% elif loop.index == 2 %}
+                                        <span class="badge bg-warning text-dark">2</span>
+                                        {% elif loop.index == 3 %}
+                                        <span class="badge bg-info">3</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">{{ loop.index }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ kelas }}</td>
+                                    <td class="text-end"><strong>{{ count }}</strong></td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">
+                                        <i class="fas fa-check-circle fa-2x mb-2"></i><br>
+                                        Tiada rekod kehadiran lewat
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-history me-2"></i>Check-In Terkini</span>
+                    <a href="{{ url_for('dashboard_history') }}" class="btn btn-sm btn-outline-light">
+                        Lihat Semua
+                    </a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>Nama</th>
+                                    <th>Kelas</th>
+                                    <th>Masa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in recent_checkins %}
+                                <tr class="{% if loop.index <= 3 %}highlight-new{% endif %}">
+                                    <td>
+                                        <strong>{{ record.murid.nama_penuh }}</strong>
+                                        {% if record.category %}
+                                        <br><small class="category-badge category-{{ record.category.nama|lower|replace('/', '')|replace(' ', '') }}">{{ record.category.nama }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ record.murid.kelas.nama_kelas }}</td>
+                                    <td>
+                                        <small class="text-muted">{{ record.tarikh.strftime('%d/%m') }}</small><br>
+                                        {{ record.masa_sampai.strftime('%H:%M') }}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">
+                                        <i class="fas fa-inbox fa-2x mb-2"></i><br>
+                                        Tiada check-in terkini
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    {% if monthly_stats %}
+    const trendCtx = document.getElementById('trendChart')?.getContext('2d');
+    if (trendCtx) {
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: [{% for day, count in monthly_stats %}'{{ day }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [{
+                    label: 'Jumlah Lewat',
+                    data: [{% for day, count in monthly_stats %}{{ count }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#667eea',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Hari (Bulan Ini)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+    
+    const categoryCtx = document.getElementById('categoryChart')?.getContext('2d');
+    if (categoryCtx) {
+        new Chart(categoryCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [{% for name, count in category_stats %}'{{ name }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [{
+                    data: [{% for name, count in category_stats %}{{ count }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: [
+                        '#1565c0',
+                        '#c2185b',
+                        '#e65100',
+                        '#7b1fa2',
+                        '#43a047',
+                        '#fdd835'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const dataset = context.dataset;
+                                const total = dataset.data.reduce((acc, current) => acc + current, 0);
+                                const value = dataset.data[context.dataIndex];
+                                const percentage = ((value / total) * 100).toFixed(1);
+                                return `${context.label}: ${value} (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Gauge Chart for Percentage
+    const gaugeCtx = document.getElementById('percentGaugeChart')?.getContext('2d');
+    if (gaugeCtx) {
+        new Chart(gaugeCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Peratus Perubahan'],
+                datasets: [{
+                    label: 'Peratus',
+                    data: [{{ percent_change }}],
+                    backgroundColor: '{{ "#ef5350" if percent_change > 0 else "#66bb6a" }}',
+                    borderRadius: 10,
+                    barThickness: 50
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                scales: {
+                    x: {
+                        min: -100,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) { return value + "%"; },
+                            stepSize: 20
+                        },
+                        grid: {
+                            drawBorder: false,
+                            color: function(context) {
+                                if (context.tick.value === 0) return '#000';
+                                return '#eee';
+                            }
+                        }
+                    },
+                    y: { display: false }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) { return context.raw.toFixed(1) + "%"; }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Class Bar Chart
+    const classCtx = document.getElementById('classBarChart')?.getContext('2d');
+    if (classCtx) {
+        new Chart(classCtx, {
+            type: 'bar',
+            data: {
+                labels: [{% for name, count in class_stats %}'{{ name }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+                datasets: [{
+                    label: 'Jumlah Lewat',
+                    data: [{% for name, count in class_stats %}{{ count }}{% if not loop.last %}, {% endif %}{% endfor %}],
+                    backgroundColor: '#667eea',
+                    borderRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
